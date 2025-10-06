@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GAZZE Algoritma Öğretmeni (30x30)</title>
+    <!-- Tailwind CSS Yüklemesi -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; 
+        }
+        /* --------------------------------- */
+        /* GRID STYLES FOR 30x30 */
+        /* --------------------------------- */
+        .grid-container {
+            /* 1 Başlık Hücresi + 30 Sütun */
+            display: grid;
+            grid-template-columns: 2rem repeat(30, minmax(0, 1fr)); 
+            /* 1 Başlık Hücresi + 30 Satır */
+            grid-template-rows: 2rem repeat(30, minmax(0, 1fr)); 
+            gap: 0.5px; /* Daha küçük ızgara aralığı */
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+            max-width: 100%; 
+        }
+        .grid-cell {
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+            border-radius: 2px; 
+            background-color: #ffffff;
+            border: 0.5px solid #e2e8f0;
+            font-size: 0.6rem; 
+        }
+        .grid-cell:hover:not(.header-cell):not(.completed) {
+            transform: scale(1.15);
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
+            border: 1px solid #9ca3af;
+        }
+        .header-cell {
+            background-color: #e2e8f0;
+            font-weight: 600;
+            color: #475569;
+            cursor: default;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .current-step-row {
+            background-color: #d1fae5 !important; 
+            border: 2px solid #10b981 !important;
+            font-weight: 700;
+            transform: scale(1.02);
+            transition: all 0.3s;
+        }
+        /* GAZZE Kırmızı Rengi */
+        .bg-red-solidarity { background-color: #dc2626; } 
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <div class="max-w-7xl mx-auto bg-white rounded-xl shadow-2xl p-6 md:p-10">
+        
+        <header class="text-center mb-8">
+            <h1 class="text-4xl sm:text-5xl font-extrabold text-red-700 mb-2">
+                GAZZE MESAJI ❤️ ALGORİTMA DERSİ
+            </h1>
+            <p class="text-xl text-gray-600">
+                **ÖĞRETMEN TALİMATI:** Aşağıdaki adımları sırayla izleyerek $30 \times 30$ ızgarada **GAZZE** kelimesini oluşturun.
+            </p>
+            <div id="progress-bar" class="w-full mt-4 bg-gray-200 rounded-full h-4">
+                <div id="progress-indicator" class="bg-red-500 h-4 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <p id="progress-text" class="text-sm mt-1 text-red-600 font-semibold">Bölüm 0 / 10</p>
+            
+            <div id="message-box" class="mt-4 p-3 rounded-xl text-white font-bold transition-all duration-300 hidden bg-blue-500 shadow-lg">
+                Oyuna başlamak için aşağıdaki komutları incele.
+            </div>
+        </header>
+
+        <!-- YENİ YAPI: TALİMATLAR ÜSTTE, IZGARA ALTTA -->
+        <div class="flex flex-col gap-8">
+            
+            <!-- 1. TALİMAT BÖLÜMÜ (ÖĞRETMEN) - Üstte -->
+            <div class="p-6 bg-yellow-50 rounded-xl border-4 border-yellow-300 shadow-md h-fit order-1">
+                <h3 class="text-2xl font-bold text-yellow-700 mb-4 flex items-center">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    MEVCUT TALİMAT: <span id="current-level-title" class="ml-2 text-red-700">Başlangıç</span>
+                </h3>
+                
+                <table id="command-list" class="w-full text-left text-gray-700 border-collapse rounded-lg overflow-hidden">
+                    <thead>
+                        <tr class="bg-yellow-400 text-yellow-900">
+                            <th class="p-3 border border-yellow-300">ADIM #</th>
+                            <th class="p-3 border border-yellow-300">ÖĞRETMENİN TALİMATI</th>
+                            <th class="p-3 border border-yellow-300">Renk</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Komutlar JS ile doldurulacak -->
+                    </tbody>
+                </table>
+                <p class="mt-4 text-sm text-yellow-800 font-medium">
+                    **DİKKAT:** Bir sonraki adıma geçmek için, öğretmeninizin talimatındaki **tüm** kutucukları işaretlemelisiniz.
+                </p>
+            </div>
+
+            <!-- 2. IZGARA BÖLÜMÜ (ÖĞRENCİ ÇALIŞMASI) - Altta -->
+            <div class="flex justify-center items-start order-2 overflow-x-auto overflow-y-auto max-h-[80vh] border-4 border-gray-300 rounded-xl p-2 bg-gray-100 shadow-inner">
+                <div id="drawing-grid" class="grid-container min-w-full"> 
+                    <!-- Izgara JS ile doldurulacak -->
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-8 text-center">
+             <button id="reset-button" 
+                     class="px-6 py-3 bg-red-500 text-white font-semibold rounded-lg shadow-xl hover:bg-red-600 transition duration-150 transform hover:scale-105"
+                     onclick="initializeGame()">
+                Oyunu Sıfırla / Yeniden Başlat
+            </button>
+        </div>
+        
+        <div id="finish-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 z-50 flex items-center justify-center p-4 hidden">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl text-center max-w-lg transform scale-0 transition-all duration-500 ease-out" id="modal-content">
+                <div class="text-6xl mb-4">✨❤️🏆</div>
+                <h2 class="text-4xl font-extrabold text-red-700 mb-4">10 ADIM BAŞARIYLA TAMAMLANDI!</h2>
+                <p class="text-xl text-gray-700 mb-6">
+                    Tebrikler! $30 \times 30$ kareler üzerinde **GAZZE** mesajını algoritmik talimatları izleyerek başarıyla tamamladın!
+                </p>
+                <button onclick="document.getElementById('finish-modal').classList.add('hidden'); initializeGame();" 
+                        class="px-8 py-3 bg-red-500 text-white font-semibold rounded-xl shadow-lg hover:bg-red-600 transition duration-200">
+                    Tekrar Başla
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- GAZZE YAZISI ALGORİTMASI (10 KADEME, 30x30) ---
+        // Harfler C-G satırlarında yer alıyor (5 birim yükseklik).
+        const GAZZE_LEVELS = [
+            // G Harfi (C-G, 3-6)
+            { 
+                title: "1. KADEME: G Harfi Üst Yatay Çizgi", 
+                steps: [{ coords: ['C3', 'C4', 'C5', 'C6'], colorName: 'Kırmızı', colorClass: 'bg-red-solidarity' }] 
+            },
+            { 
+                title: "2. KADEME: G Harfi Sol Dikey Çizgi", 
+                steps: [{ coords: ['D3', 'E3', 'F3', 'G3'], colorName: 'Kırmızı', colorClass: 'bg-red-solidarity' }] 
+            },
+            { 
+                // E5 Eklendi: G Harfi Kuyruk bağlantısı tamamlandı.
+                title: "3. KADEME: G Harfi Alt/Kuyruk (Tüm yatay ve iç dikey çizgiler)", 
+                steps: [{ coords: ['G4', 'G5', 'G6', 'F6', 'E6', 'E5'], colorName: 'Kırmızı', colorClass: 'bg-red-solidarity' }] 
+            },
+            
+            // A Harfi (C-G, 8-11)
+            { 
+                title: "4. KADEME: A Harfi Dikey Sol Çizgi", 
+                steps: [{ coords: ['C8', 'D8', 'E8', 'F8', 'G8'], colorName: 'Kırmızı', colorClass: 'bg-red-solidarity' }] 
+            },
+            { 
+                // C9 ve C10 Eklendi: A Harfi Üst yatay çizgi tamamlandı.
+                title: "5. KADEME: A Harfi Dikey Sağ, Üst ve Orta Yatay Çizgiler", 
+                steps: [{ coords: ['C11', 'D11', 'E11', 'F11', 'G11', 'E9', 'E10', 'C9', 'C10'], colorName: 'Kırmızı', colorClass: 'bg-red-solidarity' }] 
+            },
+            
+            // Z1 Harfi (C-G, 13-16)
+            { 
+                title: "6. KADEME: Z1 Üst ve Alt Yatay Çizgiler", 
+                steps: [{ coords: ['C13', 'C14', 'C15', 'C16', 'G13', 'G14', 'G15', 'G16'], colorName: 'Kırmızı', colorClass: 'bg-red-solidarity' }] 
+            },
+            { 
+                title: "7. KADEME: Z1 Çapraz Çizgi", 
+                steps: [{ coords: ['D15', 'E14', 'F13'], colorName: 'Kırmızı', colorClass: 'bg-red-solidarity' }] 
+            },
+            
+            // Z2 Harfi (C-G, 18-21)
+            { 
+                title: "8. KADEME: Z2 Üst ve Alt Yatay Çizgiler", 
+                steps: [{ coords: ['C18', 'C19', 'C20', 'C21', 'G18', 'G19', 'G20', 'G21'], colorName: 'Kırmızı', colorClass: 'bg-red-solidarity' }] 
+            },
+            { 
+                title: "9. KADEME: Z2 Çapraz Çizgi", 
+                steps: [{ coords: ['D20', 'E19', 'F18'], colorName: 'Kırmızı', colorClass: 'bg-red-solidarity' }] 
+            },
+            
+            // E Harfi (C-G, 23-26)
+            { 
+                title: "10. KADEME: E Harfi Tüm Dikey ve Yatay Çizgiler", 
+                steps: [{ coords: ['C23', 'D23', 'E23', 'F23', 'G23', 'C24', 'C25', 'C26', 'E24', 'E25', 'G24', 'G25', 'G26'], colorName: 'Kırmızı', colorClass: 'bg-red-solidarity' }] 
+            }
+        ];
+
+        const ALL_LEVELS = GAZZE_LEVELS; 
+        let currentLevel = 0; 
+        let currentStepIndexInLevel = 0; 
+        let stepCompletedCoords = new Set(); 
+        const TOTAL_LEVELS = ALL_LEVELS.length;
+
+        const gridElement = document.getElementById('drawing-grid');
+        const messageBox = document.getElementById('message-box');
+        const commandListBody = document.querySelector('#command-list tbody');
+        const finishModal = document.getElementById('finish-modal');
+        const modalContent = document.getElementById('modal-content');
+        const progressIndicator = document.getElementById('progress-indicator');
+        const progressText = document.getElementById('progress-text');
+        const currentLevelTitle = document.getElementById('current-level-title');
+
+        /**
+         * Koordinat listesini öğretmen talimatı formatına çevirir.
+         * Örn: ['A1', 'A2', 'C5'] -> "**A satırında** 1'den 2'ye kadar olan kutucukları ve **C satırında** 5. kutucuğu kırmızı yap."
+         */
+        function generateTeacherInstruction(coords) {
+            if (!coords || coords.length === 0) return "Hiçbir kutucuk belirtilmedi.";
+
+            // 1. Koordinatları satır bazında grupla
+            const grouped = coords.reduce((acc, coord) => {
+                const match = coord.match(/([A-Z]+)(\d+)/);
+                if (match) {
+                    const row = match[1];
+                    const col = parseInt(match[2], 10);
+                    if (!acc[row]) acc[row] = [];
+                    acc[row].push(col);
+                }
+                return acc;
+            }, {});
+
+            let instructions = [];
+
+            for (const row in grouped) {
+                const cols = grouped[row].sort((a, b) => a - b);
+                let rowInstructions = [];
+                
+                let start = cols[0];
+                let end = cols[0];
+
+                // 2. Ardışık sütunları birleştir (e.g., [1, 2, 3] -> 1-3)
+                for (let i = 1; i < cols.length; i++) {
+                    if (cols[i] === end + 1) {
+                        end = cols[i];
+                    } else {
+                        if (start === end) {
+                            rowInstructions.push(`${start}. kutucuğu`);
+                        } else {
+                            rowInstructions.push(`${start}'den ${end}'ye kadar olan kutucukları`);
+                        }
+                        start = cols[i];
+                        end = cols[i];
+                    }
+                }
+                // Son grubu ekle
+                if (start === end) {
+                    rowInstructions.push(`${start}. kutucuğu`);
+                } else {
+                    rowInstructions.push(`${start}'den ${end}'ye kadar olan kutucukları`);
+                }
+                
+                // 3. Talimatı oluştur
+                const instructionText = rowInstructions.join(' ve ');
+                instructions.push(`**${row} satırında** ${instructionText}`);
+            }
+
+            // Talimatları 've' ile birleştir. (Örn: "...A satırında... ve ...C satırında...")
+            return instructions.join(' ve ');
+        }
+
+
+        // Yardımcı fonksiyon: Harf dizisini oluşturur (A-Z, AA-AD)
+        function generateRowHeaders(count) {
+            const letters = [];
+            for (let i = 0; i < count; i++) {
+                if (i < 26) {
+                    letters.push(String.fromCharCode(65 + i)); // A-Z (65-90 ASCII)
+                } else {
+                    const extra = i - 26; // 0, 1, 2, 3
+                    letters.push('A' + String.fromCharCode(65 + extra)); // AA, AB, AC, AD
+                }
+            }
+            return letters;
+        }
+
+        function initializeGame() {
+            gridElement.innerHTML = ''; 
+            currentLevel = 0;
+            currentStepIndexInLevel = 0;
+            stepCompletedCoords.clear();
+            finishModal.classList.add('hidden');
+            
+            showMessage('Komut listesi hazır! Şimdi 1. Kademeyi uygulamalısın.', 'bg-blue-500');
+
+            renderCurrentLevelCommands();
+            updateProgress();
+
+            // 30x30 Koordinatlar
+            const rows = generateRowHeaders(30);
+            const cols = Array.from({ length: 30 }, (_, i) => String(i + 1));
+            
+            // CSS grid'i 30 sütun ve 30 satıra ayarla
+            gridElement.style.gridTemplateColumns = `2rem repeat(${cols.length}, minmax(0, 1fr))`;
+            gridElement.style.gridTemplateRows = `2rem repeat(${rows.length}, minmax(0, 1fr))`;
+            
+            const emptyCorner = document.createElement('div');
+            emptyCorner.className = 'header-cell bg-gray-100';
+            gridElement.appendChild(emptyCorner);
+
+            // Sütun başlıklarını (1-30) ekle
+            cols.forEach(col => {
+                const header = document.createElement('div');
+                header.className = 'header-cell';
+                header.textContent = col;
+                gridElement.appendChild(header);
+            });
+
+            // Satır başlıklarını (A-AD) ve tıklanabilir hücreleri ekle
+            rows.forEach(row => {
+                const header = document.createElement('div');
+                header.className = 'header-cell';
+                header.textContent = row;
+                gridElement.appendChild(header);
+
+                cols.forEach(col => {
+                    const cellId = row + col;
+                    const cell = document.createElement('div');
+                    cell.id = cellId;
+                    cell.className = 'grid-cell';
+                    cell.setAttribute('data-coord', cellId);
+                    cell.addEventListener('click', handleCellClick);
+                    gridElement.appendChild(cell);
+                });
+            });
+        }
+
+        function renderCurrentLevelCommands() {
+            commandListBody.innerHTML = '';
+            const currentLevelData = ALL_LEVELS[currentLevel];
+            currentLevelTitle.textContent = currentLevelData.title;
+
+            currentLevelData.steps.forEach((step, index) => {
+                const row = document.createElement('tr');
+                row.id = `step-row-${index}`;
+                
+                row.className = index === currentStepIndexInLevel ? 'current-step-row' : 'hover:bg-yellow-100';
+                
+                // Burası değişti: Koordinat listesi yerine öğretmen talimatı üretiliyor
+                const instructionText = generateTeacherInstruction(step.coords);
+                
+                let stepTitle = `${currentLevel + 1}. Adım`;
+                
+                row.innerHTML = `
+                    <td class="p-3 border border-yellow-300">${stepTitle}</td>
+                    <td class="p-3 border border-yellow-300 font-bold text-base text-red-600">${instructionText}</td>
+                    <td class="p-3 border border-yellow-300">${step.colorName}</td>
+                `;
+                commandListBody.appendChild(row);
+            });
+        }
+
+        function updateProgress() {
+            const percentage = ((currentLevel) / TOTAL_LEVELS) * 100;
+            progressIndicator.style.width = `${percentage}%`;
+            progressText.textContent = `Bölüm ${currentLevel} / ${TOTAL_LEVELS}`;
+            
+            if (currentLevel === TOTAL_LEVELS) {
+                 progressText.textContent = `TAMAMLANDI! (10 / 10)`;
+            } else if (currentLevel === 0) {
+                 progressText.textContent = `Bölüm 1 / ${TOTAL_LEVELS}`;
+            }
+        }
+
+        function handleCellClick(event) {
+            if (currentLevel >= TOTAL_LEVELS) return;
+
+            const cell = event.target;
+            const coord = cell.closest('.grid-cell')?.getAttribute('data-coord');
+            if (!coord) return;
+            
+            if (cell.classList.contains('completed')) {
+                showMessage(`Bu kare (${coord}) zaten boyanmış.`, 'bg-gray-400');
+                return;
+            }
+
+            const currentLevelData = ALL_LEVELS[currentLevel];
+            const currentStep = currentLevelData.steps[currentStepIndexInLevel];
+
+            if (currentStep.coords.includes(coord)) {
+                
+                cell.classList.add(currentStep.colorClass, 'completed', 'transform', 'scale-100');
+                cell.style.border = 'none';
+                stepCompletedCoords.add(coord);
+
+                showMessage(`✅ Bravo! ${coord} karesini boyadın.`, 'bg-green-500');
+
+                if (stepCompletedCoords.size === currentStep.coords.length) {
+                    
+                    currentStepIndexInLevel++; 
+                    stepCompletedCoords.clear();
+                    
+                    if (currentStepIndexInLevel >= currentLevelData.steps.length) {
+                        currentLevel++;
+                        currentStepIndexInLevel = 0;
+                        updateProgress();
+                        
+                        if (currentLevel < TOTAL_LEVELS) {
+                            renderCurrentLevelCommands(); 
+                            showMessage(
+                                `🎉 ${currentLevel}. KADEME TAMAMLANDI! Şimdi ${currentLevel + 1}. Kademeye geçiyoruz: ${ALL_LEVELS[currentLevel].title}.`, 
+                                'bg-indigo-600'
+                            );
+                        } else {
+                            finishGame();
+                        }
+                    }
+                }
+
+            } else {
+                const requiredCoords = currentStep.coords.filter(c => !stepCompletedCoords.has(c));
+                // Talimat metni için yeni fonksiyon kullanılıyor
+                const instructionText = generateTeacherInstruction(requiredCoords);
+                showMessage(
+                    `❌ Hata! Bu adımda tıklaman gereken kutucuklar eksik. Tamamlaman gerekenler: ${instructionText}.`, 
+                    'bg-red-500'
+                );
+                cell.classList.add('animate-pulse', 'bg-red-100');
+                setTimeout(() => {
+                    cell.classList.remove('animate-pulse', 'bg-red-100');
+                    cell.classList.remove('bg-red-100');
+                }, 500);
+            }
+        }
+
+        function finishGame() {
+            finishModal.classList.remove('hidden');
+            setTimeout(() => {
+                modalContent.classList.remove('scale-0');
+                modalContent.classList.add('scale-100');
+            }, 10);
+            
+            document.querySelectorAll('.grid-cell').forEach(cell => {
+                cell.removeEventListener('click', handleCellClick);
+            });
+            showMessage('Etkinlik Tamamlandı! GAZZE mesajı ortaya çıktı.', 'bg-indigo-600', true);
+        }
+
+        function showMessage(text, bgColorClass, isFinal = false) {
+            messageBox.classList.remove('hidden', 'bg-blue-500', 'bg-green-500', 'bg-red-500', 'bg-indigo-600', 'bg-yellow-600', 'bg-gray-400');
+            messageBox.classList.add(bgColorClass);
+            messageBox.textContent = text;
+            
+            if (isFinal) {
+                 messageBox.classList.add('text-2xl', 'p-5');
+            } else {
+                 messageBox.classList.remove('text-2xl', 'p-5');
+            }
+        }
+
+        window.onload = initializeGame;
+
+    </script>
+</body>
+</html>
