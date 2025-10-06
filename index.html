@@ -20,8 +20,8 @@
             /* 1 Başlık Hücresi + 30 Sütun */
             display: grid;
             grid-template-columns: 2rem repeat(30, minmax(0, 1fr)); 
-            /* 1 Başlık Hücresi + 30 Satır */
-            grid-template-rows: 2rem repeat(30, minmax(0, 1fr)); 
+            /* 1 Başlık Hücresi + 11 Satır (A'dan K'ye) */
+            grid-template-rows: 2rem repeat(11, minmax(0, 1fr)); 
             gap: 0.5px; /* Daha küçük ızgara aralığı */
             box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
             max-width: 100%; 
@@ -62,6 +62,8 @@
         }
         /* GAZZE Kırmızı Rengi */
         .bg-red-solidarity { background-color: #dc2626; } 
+        /* Bitişte kullanılacak yeşil renk */
+        .bg-green-700 { background-color: #047857; }
     </style>
 </head>
 <body class="p-4 sm:p-8">
@@ -70,11 +72,8 @@
         
         <header class="text-center mb-8">
             <h1 class="text-4xl sm:text-5xl font-extrabold text-red-700 mb-2">
-                GAZZE MESAJI ❤️ ALGORİTMA DERSİ
+                ❤️ ALGORİTMA DERSİ
             </h1>
-            <p class="text-xl text-gray-600">
-                **ÖĞRETMEN TALİMATI:** Aşağıdaki adımları sırayla izleyerek $30 \times 30$ ızgarada **GAZZE** kelimesini oluşturun.
-            </p>
             <div id="progress-bar" class="w-full mt-4 bg-gray-200 rounded-full h-4">
                 <div id="progress-indicator" class="bg-red-500 h-4 rounded-full transition-all duration-500" style="width: 0%"></div>
             </div>
@@ -89,7 +88,8 @@
         <div class="flex flex-col gap-8">
             
             <!-- 1. TALİMAT BÖLÜMÜ (ÖĞRETMEN) - Üstte -->
-            <div class="p-6 bg-yellow-50 rounded-xl border-4 border-yellow-300 shadow-md h-fit order-1">
+            <!-- Talimat kutusuna ID eklendi -->
+            <div id="command-container" class="p-6 bg-yellow-50 rounded-xl border-4 border-yellow-300 shadow-md h-fit order-1">
                 <h3 class="text-2xl font-bold text-yellow-700 mb-4 flex items-center">
                     <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                     MEVCUT TALİMAT: <span id="current-level-title" class="ml-2 text-red-700">Başlangıç</span>
@@ -128,6 +128,7 @@
             </button>
         </div>
         
+        <!-- BİTİŞ MODALI ARTIK KULLANILMIYOR -->
         <div id="finish-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 z-50 flex items-center justify-center p-4 hidden">
             <div class="bg-white p-8 rounded-2xl shadow-2xl text-center max-w-lg transform scale-0 transition-all duration-500 ease-out" id="modal-content">
                 <div class="text-6xl mb-4">✨❤️🏆</div>
@@ -210,15 +211,16 @@
         const gridElement = document.getElementById('drawing-grid');
         const messageBox = document.getElementById('message-box');
         const commandListBody = document.querySelector('#command-list tbody');
-        const finishModal = document.getElementById('finish-modal');
-        const modalContent = document.getElementById('modal-content');
+        const commandContainer = document.getElementById('command-container'); // Yeni eklenen ID
+        
+        // finishModal artık kullanılmayacak, sadece reset butonu için referans tutulabilir.
         const progressIndicator = document.getElementById('progress-indicator');
         const progressText = document.getElementById('progress-text');
         const currentLevelTitle = document.getElementById('current-level-title');
 
         /**
          * Koordinat listesini öğretmen talimatı formatına çevirir.
-         * Örn: ['A1', 'A2', 'C5'] -> "**A satırında** 1'den 2'ye kadar olan kutucukları ve **C satırında** 5. kutucuğu kırmızı yap."
+         * Yeni versiyon: Her satır için ayrı ayrı, daha anlaşılır talimatlar üretir (1. sınıf çocuğu için).
          */
         function generateTeacherInstruction(coords) {
             if (!coords || coords.length === 0) return "Hiçbir kutucuk belirtilmedi.";
@@ -239,7 +241,7 @@
 
             for (const row in grouped) {
                 const cols = grouped[row].sort((a, b) => a - b);
-                let rowInstructions = [];
+                let rowInstructionsParts = [];
                 
                 let start = cols[0];
                 let end = cols[0];
@@ -250,9 +252,9 @@
                         end = cols[i];
                     } else {
                         if (start === end) {
-                            rowInstructions.push(`${start}. kutucuğu`);
+                            rowInstructionsParts.push(`${start}. kutucuğu`);
                         } else {
-                            rowInstructions.push(`${start}'den ${end}'ye kadar olan kutucukları`);
+                            rowInstructionsParts.push(`${start}'den ${end}'ye kadar olan kutucukları`);
                         }
                         start = cols[i];
                         end = cols[i];
@@ -260,18 +262,18 @@
                 }
                 // Son grubu ekle
                 if (start === end) {
-                    rowInstructions.push(`${start}. kutucuğu`);
+                    rowInstructionsParts.push(`${start}. kutucuğu`);
                 } else {
-                    rowInstructions.push(`${start}'den ${end}'ye kadar olan kutucukları`);
+                    rowInstructionsParts.push(`${start}'den ${end}'ye kadar olan kutucukları`);
                 }
                 
-                // 3. Talimatı oluştur
-                const instructionText = rowInstructions.join(' ve ');
-                instructions.push(`**${row} satırında** ${instructionText}`);
+                // 3. Talimatı oluştur: Her satır için yeni bir format kullan
+                const instructionText = rowInstructionsParts.join(', '); // Kutucukları virgülle ayır
+                instructions.push(`**${row} Satırı:** ${instructionText}`);
             }
 
-            // Talimatları 've' ile birleştir. (Örn: "...A satırında... ve ...C satırında...")
-            return instructions.join(' ve ');
+            // Talimatları <br> ile ayır
+            return instructions.join('<br>');
         }
 
 
@@ -294,18 +296,22 @@
             currentLevel = 0;
             currentStepIndexInLevel = 0;
             stepCompletedCoords.clear();
-            finishModal.classList.add('hidden');
+            
+            // Talimat kutusunu başlangıçta göster
+            commandContainer.classList.remove('hidden'); 
+            document.getElementById('reset-button').textContent = 'Oyunu Sıfırla / Yeniden Başlat';
             
             showMessage('Komut listesi hazır! Şimdi 1. Kademeyi uygulamalısın.', 'bg-blue-500');
 
             renderCurrentLevelCommands();
             updateProgress();
 
-            // 30x30 Koordinatlar
-            const rows = generateRowHeaders(30);
+            // 30x30 Koordinatlar (Ancak kullanıcı isteği üzerine satırlar A'dan K'ye kadar (11 satır) sınırlandırıldı.)
+            const numRows = 11; // A'dan K'ye kadar 11 satır
+            const rows = generateRowHeaders(numRows);
             const cols = Array.from({ length: 30 }, (_, i) => String(i + 1));
             
-            // CSS grid'i 30 sütun ve 30 satıra ayarla
+            // CSS grid'i 30 sütun ve 11 satıra ayarla
             gridElement.style.gridTemplateColumns = `2rem repeat(${cols.length}, minmax(0, 1fr))`;
             gridElement.style.gridTemplateRows = `2rem repeat(${rows.length}, minmax(0, 1fr))`;
             
@@ -321,7 +327,7 @@
                 gridElement.appendChild(header);
             });
 
-            // Satır başlıklarını (A-AD) ve tıklanabilir hücreleri ekle
+            // Satır başlıklarını (A-K) ve tıklanabilir hücreleri ekle
             rows.forEach(row => {
                 const header = document.createElement('div');
                 header.className = 'header-cell';
@@ -351,7 +357,7 @@
                 
                 row.className = index === currentStepIndexInLevel ? 'current-step-row' : 'hover:bg-yellow-100';
                 
-                // Burası değişti: Koordinat listesi yerine öğretmen talimatı üretiliyor
+                // Basitleştirilmiş talimat metni üretiliyor
                 const instructionText = generateTeacherInstruction(step.coords);
                 
                 let stepTitle = `${currentLevel + 1}. Adım`;
@@ -427,7 +433,7 @@
                 // Talimat metni için yeni fonksiyon kullanılıyor
                 const instructionText = generateTeacherInstruction(requiredCoords);
                 showMessage(
-                    `❌ Hata! Bu adımda tıklaman gereken kutucuklar eksik. Tamamlaman gerekenler: ${instructionText}.`, 
+                    `❌ Hata! Bu adımda tıklaman gereken kutucuklar eksik. Tamamlaman gerekenler:<br>${instructionText}`, 
                     'bg-red-500'
                 );
                 cell.classList.add('animate-pulse', 'bg-red-100');
@@ -439,22 +445,29 @@
         }
 
         function finishGame() {
-            finishModal.classList.remove('hidden');
-            setTimeout(() => {
-                modalContent.classList.remove('scale-0');
-                modalContent.classList.add('scale-100');
-            }, 10);
-            
+            // 1. Talimat kutusunu gizle, böylece gridin tamamı görünür kalır.
+            commandContainer.classList.add('hidden'); 
+
+            // 2. Grid hücrelerindeki tıklamayı durdur
             document.querySelectorAll('.grid-cell').forEach(cell => {
                 cell.removeEventListener('click', handleCellClick);
             });
-            showMessage('Etkinlik Tamamlandı! GAZZE mesajı ortaya çıktı.', 'bg-indigo-600', true);
+            
+            // 3. Başarı mesajını göster (Tüm ekranı kaplayan modal yerine)
+            showMessage('🎉❤️🏆 TEBRİKLER! GAZZE mesajını oluşturdun. Mesajı inceleyebilirsin!', 'bg-green-700', true);
+            
+            // 4. Progress bar'ı tamamlanmış olarak göster
+            progressIndicator.style.width = '100%';
+            progressText.textContent = `TAMAMLANDI! (10 / ${TOTAL_LEVELS})`;
+            
+            // 5. Reset butonunun yazısını değiştir (Tekrar Başla)
+            document.getElementById('reset-button').textContent = 'Tekrar Başla'; 
         }
 
         function showMessage(text, bgColorClass, isFinal = false) {
-            messageBox.classList.remove('hidden', 'bg-blue-500', 'bg-green-500', 'bg-red-500', 'bg-indigo-600', 'bg-yellow-600', 'bg-gray-400');
+            messageBox.classList.remove('hidden', 'bg-blue-500', 'bg-green-500', 'bg-red-500', 'bg-indigo-600', 'bg-yellow-600', 'bg-gray-400', 'bg-green-700');
             messageBox.classList.add(bgColorClass);
-            messageBox.textContent = text;
+            messageBox.innerHTML = text; // innerHTML kullanıldı
             
             if (isFinal) {
                  messageBox.classList.add('text-2xl', 'p-5');
